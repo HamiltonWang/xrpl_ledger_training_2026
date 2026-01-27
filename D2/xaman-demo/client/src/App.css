@@ -505,6 +505,14 @@ body {
 }
 
 /* Utility Classes */
+.status-success {
+  color: var(--success) !important;
+}
+
+.status-warning {
+  color: var(--warning) !important;
+}
+
 .hidden {
   display: none !important;
 }

@@ -32,6 +32,14 @@ export interface XamanPayloadStatus {
         blob?: unknown;
         instruction?: string;
     };
+    application?: {
+        name: string;
+        description: string;
+        disabled: number;
+        uuidv4: string;
+        icon_url: string;
+        issued_user_token?: string;
+    };
 }
 
 export interface WebSocketMessage {
@@ -53,6 +61,7 @@ export interface AppState {
     account: string | null;
     balance: string | null;
     network: string;
+    userToken: string | null;
 }
 
 // Transaction Types

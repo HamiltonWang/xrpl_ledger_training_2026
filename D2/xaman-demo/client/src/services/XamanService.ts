@@ -6,13 +6,18 @@ export class XamanService {
     /**
      * Create a new payload (SignIn or Payment)
      */
-    static async createPayload(txjson: Record<string, unknown>): Promise<XamanPayloadResponse> {
+    static async createPayload(txjson: Record<string, unknown>, userToken?: string): Promise<XamanPayloadResponse> {
+        const body: Record<string, unknown> = { txjson };
+        if (userToken) {
+            body.user_token = userToken;
+        }
+
         const response = await fetch(`${PROXY_URL}/api/payload`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ txjson }),
+            body: JSON.stringify(body),
         });
 
         if (!response.ok) {
@@ -150,7 +155,8 @@ export class XamanService {
     static async createPaymentPayload(
         destination: string,
         amount: string,
-        memo?: string
+        memo?: string,
+        userToken?: string
     ): Promise<XamanPayloadResponse> {
         const txjson: Record<string, unknown> = {
             TransactionType: 'Payment',
@@ -174,6 +180,6 @@ export class XamanService {
             ];
         }
 
-        return this.createPayload(txjson);
+        return this.createPayload(txjson, userToken);
     }
 }

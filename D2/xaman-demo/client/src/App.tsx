@@ -15,6 +15,7 @@ function App() {
     account: null,
     balance: null,
     network: 'testnet',
+    userToken: null,
   });
 
   const [isConnecting, setIsConnecting] = useState(false);
@@ -42,6 +43,7 @@ function App() {
         setAppState((prev) => ({
           ...prev,
           account: accountData.address,
+          userToken: accountData.userToken || null,
           isConnected: true,
         }));
         fetchAccountBalance(accountData.address);
@@ -111,12 +113,16 @@ function App() {
               account,
               balance: null,
               network,
+              userToken: status.application?.issued_user_token || null,
             });
 
             // Save session
             localStorage.setItem(
               'xaman_account',
-              JSON.stringify({ address: account })
+              JSON.stringify({
+                address: account,
+                userToken: status.application?.issued_user_token || null
+              })
             );
 
             setQrModalOpen(false);
@@ -150,6 +156,7 @@ function App() {
       account: null,
       balance: null,
       network: 'testnet',
+      userToken: null,
     });
     localStorage.removeItem('xaman_account');
     showStatus('Disconnected from Xaman', 'info');
@@ -172,7 +179,8 @@ function App() {
       const payload = await XamanService.createPaymentPayload(
         paymentForm.destination,
         paymentForm.amount,
-        paymentForm.memo
+        paymentForm.memo,
+        appState.userToken || undefined
       );
 
       console.log('Payment payload created:', payload.uuid);
@@ -180,7 +188,13 @@ function App() {
       // Show QR modal
       setQrModalOpen(true);
       setQrImageUrl(payload.refs.qr_png);
-      setQrStatus('Waiting for you to scan the QR code...');
+      if (payload.pushed) {
+        setQrStatus('🚀 Push notification sent! Please check your Xaman app on your phone. If you don\'t see it, you can still scan the QR code below.');
+        console.log('✅ Push notification triggered for token:', appState.userToken);
+      } else {
+        setQrStatus('Please scan the QR code below with your Xaman app to approve the payment.');
+        console.log('ℹ️ No user token found, push notification skipped.');
+      }
 
       // Setup AbortController for this request
       abortControllerRef.current = new AbortController();
@@ -348,6 +362,12 @@ function App() {
                   <div className="info-row">
                     <span className="label">Network</span>
                     <span className="value">{appState.network || 'Testnet'}</span>
+                  </div>
+                  <div className="info-row">
+                    <span className="label">Push Notifications</span>
+                    <span className={`value ${appState.userToken ? 'status-success' : 'status-warning'}`}>
+                      {appState.userToken ? '✅ Enabled' : '⚠️ Disabled (Scan QR to enable)'}
+                    </span>
                   </div>
                 </div>
               </div>
