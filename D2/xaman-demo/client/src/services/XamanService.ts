@@ -42,13 +42,25 @@ export class XamanService {
     static monitorPayloadStatus(
         websocketUrl: string,
         payloadUuid: string,
-        onUpdate: (status: XamanPayloadStatus) => boolean | void
+        onUpdate: (status: XamanPayloadStatus) => boolean | void,
+        signal?: AbortSignal
     ): Promise<XamanPayloadStatus> {
         return new Promise((resolve, reject) => {
             console.log('🔌 Connecting to WebSocket:', websocketUrl);
 
             const ws = new WebSocket(websocketUrl);
             let resolved = false;
+
+            // Handle external cancellation
+            if (signal) {
+                signal.addEventListener('abort', () => {
+                    if (!resolved) {
+                        resolved = true;
+                        ws.close();
+                        reject(new Error('Cancelled by user'));
+                    }
+                });
+            }
 
             // Timeout after 5 minutes
             const timeout = setTimeout(() => {
@@ -118,13 +130,6 @@ export class XamanService {
                 if (!resolved) {
                     resolved = true;
                     reject(new Error('Connection closed unexpectedly'));
-                }
-            };
-
-            // Return cleanup function
-            return () => {
-                if (!resolved) {
-                    ws.close();
                 }
             };
         });

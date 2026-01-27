@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import './App.css';
 import { QRModal } from './components/QRModal';
 import { StatusMessage } from './components/StatusMessage';
@@ -7,6 +7,8 @@ import { XRPLService } from './services/XRPLService';
 import type { AppState, PaymentTransaction } from './types/xaman';
 
 function App() {
+  // Refs for cancellation
+  const abortControllerRef = useRef<AbortController | null>(null);
   // State
   const [appState, setAppState] = useState<AppState>({
     isConnected: false,
@@ -66,6 +68,17 @@ function App() {
     []
   );
 
+  // Handle Close Modal manually
+  const handleCloseQRModal = useCallback(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    setQrModalOpen(false);
+    setIsConnecting(false);
+    setIsSending(false);
+  }, []);
+
   // Handle Connect
   const handleConnect = async () => {
     try {
@@ -80,6 +93,9 @@ function App() {
       setQrModalOpen(true);
       setQrImageUrl(payload.refs.qr_png);
       setQrStatus('Waiting for you to scan the QR code...');
+
+      // Setup AbortController for this request
+      abortControllerRef.current = new AbortController();
 
       // Monitor payload status using WebSocket
       await XamanService.monitorPayloadStatus(
@@ -112,7 +128,8 @@ function App() {
             throw new Error('Sign-in was rejected');
           }
           return false;
-        }
+        },
+        abortControllerRef.current.signal
       );
     } catch (error) {
       console.error('Connection error:', error);
@@ -165,6 +182,9 @@ function App() {
       setQrImageUrl(payload.refs.qr_png);
       setQrStatus('Waiting for you to scan the QR code...');
 
+      // Setup AbortController for this request
+      abortControllerRef.current = new AbortController();
+
       // Monitor payload status using WebSocket
       await XamanService.monitorPayloadStatus(
         payload.refs.websocket_status,
@@ -188,7 +208,8 @@ function App() {
             throw new Error('Payment was rejected or cancelled');
           }
           return false;
-        }
+        },
+        abortControllerRef.current.signal
       );
     } catch (error) {
       console.error('Payment error:', error);
@@ -458,7 +479,7 @@ function App() {
         isOpen={qrModalOpen}
         qrImageUrl={qrImageUrl}
         status={qrStatus}
-        onClose={() => setQrModalOpen(false)}
+        onClose={handleCloseQRModal}
       />
     </>
   );
